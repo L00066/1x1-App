@@ -91,13 +91,30 @@ const pic=(a,b,th=rnd(TH.length),W=300,H=190)=>{const[it,bg,rim]=TH[th%TH.length
  const pw=Math.max(w,W/2.6),ph=Math.max(h,H/2.6);
  return `<svg viewBox="${(w-pw)/2-3} ${(h-ph)/2-3} ${pw+6} ${ph+6}" role="img" aria-label="${a} Gruppen mit je ${b}">${o}</svg>`};
 
+/* Hunderter-Punktefeld: a Reihen mit je b Punkten. n = Reihen der ersten Kernaufgabe (andere Farbe) */
+const ER=['','Einer','Zweier','Dreier','Vierer','Fünfer','Sechser','Siebener','Achter','Neuner','Zehner'];
+const er=q=>q.a+' '+ER[q.b];
+const at=i=>i*20+(i>4?8:0)+10;
+const field=(a,b,n=a)=>{let o='';for(let r=0;r<10;r++)for(let c=0;c<10;c++){const on=c<b&&r<Math.max(a,n),minus=on&&r>=a,two=on&&!minus&&r>=n;
+  o+=`<circle cx="${at(c)}" cy="${at(r)}" r="7.500" ${minus?'fill="none" stroke="#2f7de1" stroke-width="2" stroke-dasharray="3 3"':`fill="${two?'#2f7de1':on?'#e8382b':'var(--dot)'}"`}/>`}
+ return `<svg viewBox="0 0 208 208" role="img" aria-label="Punktefeld: ${a} Reihen mit je ${b} Punkten">${o}</svg>`};
+/* Rechentrick: schwierige Aufgabe aus Kernaufgaben ableiten */
+const trick=q=>{const[n,m]={3:[2,1],4:[2,2],6:[5,1],7:[5,2],8:[10,-2],9:[10,-1]}[q.a];return{n,m:Math.abs(m),op:m<0?'−':'+',
+  satz:m<0?`${er(q)} sind 10 ${ER[q.b]}, aber ${-m} ${ER[q.b]} weniger.`:`${er(q)} sind ${n} ${ER[q.b]} und noch ${m} ${ER[q.b]}.`}};
+
 /* ---------- Aufgaben: Schwieriges kommt öfter ---------- */
 let last=[];
 const id=q=>q.a+'x'+q.b,txt=q=>q.a+' · '+q.b;
 const pool=()=>S.rows.flatMap(b=>Array.from({length:10},(_,i)=>({a:i+1,b})));
-const draw=()=>{let p=pool().filter(q=>!last.includes(id(q)));if(!p.length)p=pool();
- const w=p.map(q=>[5,4,2,1][S.lv[id(q)]||0]);let r=Math.random()*w.reduce((x,y)=>x+y),i=0;while(i<p.length-1&&(r-=w[i])>0)i++;
- last.push(id(p[i]));if(last.length>6)last.shift();return p[i]};
+/* Kernaufgaben (1, 2, 5, 10 mal) kommen zuerst. Die übrigen Aufgaben einer Reihe folgen verstärkt,
+   sobald ihre Kernaufgaben gekonnt sind. Die Blitzrunde fragt nur Bekanntes und Kernaufgaben ab. */
+const kern=a=>[1,2,5,10].includes(a),lvl=q=>S.lv[id(q)]||0;
+const draw=()=>{let all=pool();
+ if(G.m=='tricks')all=all.filter(q=>!kern(q.a));
+ if(G.m=='blitz'){const known=all.filter(q=>lvl(q));all=known.length>5?known:all.filter(q=>lvl(q)||kern(q.a))}
+ const ready=b=>[1,2,5,10].every(a=>lvl({a,b}));let p=all.filter(q=>!last.includes(id(q)));if(!p.length)p=all;
+ const w=p.map(q=>[5,4,2,1][lvl(q)]*(kern(q.a)?2:ready(q.b)?1.5:.2));let r=Math.random()*w.reduce((x,y)=>x+y),i=0;while(i<p.length-1&&(r-=w[i])>0)i++;
+ last.push(id(p[i]));while(last.length>Math.min(6,all.length/3))last.shift();return p[i]};
 const many=(n,ok=()=>true)=>{const o=[];for(let t=0;o.length<n&&t<400;t++){const q=draw();if(!o.some(p=>id(p)==id(q)||id(p)==q.b+'x'+q.a)&&ok(q,o))o.push(q)}return o};
 const mark=(q,ok)=>{const k=id(q),l=S.lv[k]||0;S.lv[k]=ok?Math.min(3,l+1):Math.max(0,l-1);save()};
 
@@ -115,15 +132,19 @@ const bar=(t,mid='')=>`<header><button class="pill" id="home" aria-label="Zur St
 app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='home')home();if(b.id=='snd'){S.sound=!S.sound;save();if(!S.sound)window.speechSynthesis?.cancel();b.outerHTML=sndBtn();tone(660,0,.15)}});
 
 const MODES=[
+ ['punkte','Punktefeld',()=>{let o='';for(let r=0;r<4;r++)for(let c=0;c<6;c++)o+=`<circle cx="${c*20+12}" cy="${r*20+10}" r="8" fill="${r<3&&c<4?'#e8382b':'var(--dot)'}"/>`;return `<svg viewBox="0 0 124 80">${o}</svg>`},6],
+ ['tricks','Rechentricks',()=>`<svg viewBox="0 0 160 80" font-weight="700" text-anchor="middle"><text x="80" y="32" font-size="30" fill="#e8382b">5 · 8</text><text x="80" y="70" font-size="30" fill="light-dark(#2f7de1,#8fc0ff)">+ 1 · 8</text></svg>`,5],
  ['rechnen','Rechnen',()=>`<svg viewBox="0 0 160 80"><text x="80" y="58" text-anchor="middle" font-size="54" font-weight="700" fill="currentColor">3 · 4</text></svg>`,10],
  ['zuordnen','Bilder zuordnen',()=>pic(1,4,0,120,70),3],
  ['finden','Aufgabe finden',()=>pic(2,2,4,160,70),10],
  ['malen','Malen',()=>`<svg viewBox="0 0 120 80"><path d="M14 64Q30 40 46 58T80 50" fill="none" stroke="#2f7de1" stroke-width="7" stroke-linecap="round"/><g transform="rotate(40 82 46)"><path d="M75 0H89V34L82 48 75 34Z" fill="#e8382b"/><path d="M75 34H89L82 48Z" fill="#f0c79c"/><path d="M79.500 43H84.500L82 48Z" fill="#2f7de1"/></g></svg>`,3],
  ['memory','Memory',()=>`<svg viewBox="0 0 120 80"><rect x="14" y="8" width="42" height="64" rx="9" fill="#e8382b"/><use href="#star" x="22" y="27" width="26" height="26" fill="#fff"/><rect x="64" y="8" width="42" height="64" rx="9" fill="#f1ebfb" stroke="#c9bbe6" stroke-width="2"/><text x="85" y="49" text-anchor="middle" font-size="25" font-weight="700" fill="${INK}">12</text></svg>`],
  ['blitz','Blitzrunde',()=>`<svg viewBox="0 0 100 100"><path d="M42 7H58M50 7V18" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><circle cx="50" cy="56" r="36" fill="none" stroke="currentColor" stroke-width="7"/><path d="M50 56V33" stroke="#e8382b" stroke-width="7" stroke-linecap="round"/></svg>`]];
-const home=()=>{G={};view(`<header><h1>1x1 Lernapp</h1><span class="sp"></span><span class="links"><button class="quiet pg">Fortschritt</button><button class="quiet ga">Bilder</button></span>${sndBtn()}</header>
+/* Logo mit bunten Zahlen */
+const LOGO='<svg class="logo" viewBox="0 0 150 96" role="img" aria-label="1x1"><path d="M43.6 83.5Q38.3 84.2 36 82.4Q33.6 80.6 32.8 75.3L25.2 20.9Q24.5 15.7 26.2 13.3Q28 10.9 33.4 10.2Q38.6 9.4 41 11.3Q43.4 13.1 44.1 18.4L51.7 72.7Q52.5 77.9 50.7 80.3Q48.9 82.7 43.6 83.5ZM27 41.1Q23.8 44.7 21 45Q18.1 45.3 14.2 42.2Q10.3 39.1 10 35.8Q9.8 32.5 13.5 28.3L25 14.5Q28 10.9 31.1 10.8Q34.1 10.6 37.8 13.7Q41.6 16.8 41.8 20Q42 23.2 38.4 27.6ZM94.2 40.3Q96 42.5 96.4 44.1Q96.8 45.8 96 47.2Q95.2 48.6 93.1 50.3L65.6 72.8Q63.6 74.4 62 74.9Q60.5 75.4 59 74.6Q57.6 73.8 55.8 71.7Q54 69.5 53.6 67.9Q53.2 66.3 54 64.8Q54.9 63.4 56.8 61.8L84.3 39.3Q87.5 36.8 89.5 36.9Q91.6 37 94.2 40.3ZM59.4 36.6Q61.6 34.9 63.2 34.5Q64.8 34 66.2 34.8Q67.7 35.6 69.3 37.7L91.5 65.5Q93.1 67.5 93.7 69Q94.2 70.6 93.5 72.1Q92.8 73.6 90.5 75.4Q88.2 77.1 86.7 77.6Q85.2 78 83.8 77.2Q82.4 76.4 80.6 74.4L58.4 46.6Q56.8 44.6 56.3 43.1Q55.8 41.5 56.5 40Q57.3 38.5 59.4 36.6ZM122.3 85.8Q117 85.1 115.2 82.7Q113.5 80.3 114.2 75L121.8 20.6Q122.6 15.4 125 13.6Q127.3 11.8 132.7 12.6Q137.9 13.3 139.7 15.7Q141.5 18.2 140.7 23.5L133.1 77.8Q132.3 83 130 84.8Q127.6 86.6 122.3 85.8ZM118 40.5Q114 43.1 111.1 42.6Q108.3 42.1 105.4 38.1Q102.5 34 103.2 30.8Q103.8 27.6 108.5 24.5L123.5 14.5Q127.3 11.8 130.3 12.5Q133.2 13.2 136 17.2Q138.8 21.2 138.1 24.3Q137.4 27.5 132.7 30.7Z" fill="#fff" stroke="#fff" stroke-width="9" stroke-linejoin="round"/><path d="M43.6 83.5Q38.3 84.2 36 82.4Q33.6 80.6 32.8 75.3L25.2 20.9Q24.5 15.7 26.2 13.3Q28 10.9 33.4 10.2Q38.6 9.4 41 11.3Q43.4 13.1 44.1 18.4L51.7 72.7Q52.5 77.9 50.7 80.3Q48.9 82.7 43.6 83.5ZM27 41.1Q23.8 44.7 21 45Q18.1 45.3 14.2 42.2Q10.3 39.1 10 35.8Q9.8 32.5 13.5 28.3L25 14.5Q28 10.9 31.1 10.8Q34.1 10.6 37.8 13.7Q41.6 16.8 41.8 20Q42 23.2 38.4 27.6Z" fill="#e8382b"/><path d="M94.2 40.3Q96 42.5 96.4 44.1Q96.8 45.8 96 47.2Q95.2 48.6 93.1 50.3L65.6 72.8Q63.6 74.4 62 74.9Q60.5 75.4 59 74.6Q57.6 73.8 55.8 71.7Q54 69.5 53.6 67.9Q53.2 66.3 54 64.8Q54.9 63.4 56.8 61.8L84.3 39.3Q87.5 36.8 89.5 36.9Q91.6 37 94.2 40.3ZM59.4 36.6Q61.6 34.9 63.2 34.5Q64.8 34 66.2 34.8Q67.7 35.6 69.3 37.7L91.5 65.5Q93.1 67.5 93.7 69Q94.2 70.6 93.5 72.1Q92.8 73.6 90.5 75.4Q88.2 77.1 86.7 77.6Q85.2 78 83.8 77.2Q82.4 76.4 80.6 74.4L58.4 46.6Q56.8 44.6 56.3 43.1Q55.8 41.5 56.5 40Q57.3 38.5 59.4 36.6Z" fill="#2f9e44"/><path d="M122.3 85.8Q117 85.1 115.2 82.7Q113.5 80.3 114.2 75L121.8 20.6Q122.6 15.4 125 13.6Q127.3 11.8 132.7 12.6Q137.9 13.3 139.7 15.7Q141.5 18.2 140.7 23.5L133.1 77.8Q132.3 83 130 84.8Q127.6 86.6 122.3 85.8ZM118 40.5Q114 43.1 111.1 42.6Q108.3 42.1 105.4 38.1Q102.5 34 103.2 30.8Q103.8 27.6 108.5 24.5L123.5 14.5Q127.3 11.8 130.3 12.5Q133.2 13.2 136 17.2Q138.8 21.2 138.1 24.3Q137.4 27.5 132.7 30.7Z" fill="#2f7de1"/></svg>';
+const home=()=>{G={};view(`<header><h1>${LOGO}Lernapp</h1><span class="sp"></span><span class="links"><button class="quiet pg">Fortschritt</button><button class="quiet ga">Bilder</button></span>${sndBtn()}</header>
  <button class="pill rowbtn">${S.rows.length==10?'Alle Reihen':(S.rows.length==1?'Reihe ':'Reihen ')+S.rows.join(', ')}<b>ändern</b></button>
- <div id="modes">${MODES.map(m=>`<button class="mode" data-m="${m[0]}"><i>${m[2]()}</i><b>${m[1]}</b></button>`).join('')}</div>`);
+ <div id="modes">${[['Verstehen',['zuordnen','finden','malen','punkte']],['Üben',['tricks','rechnen','memory','blitz']]].map(([t,l])=>`<section><h2>${t}</h2><div>${l.map(k=>MODES.find(m=>m[0]==k)).map(m=>`<button class="mode" data-m="${m[0]}"><i>${m[2]()}</i><b>${m[1]}</b></button>`).join('')}</div></section>`).join('')}</div>`);
  $('.rowbtn').onclick=rowsView;$$('.mode').forEach(b=>b.onclick=()=>start(b.dataset.m));$('.pg').onclick=progress;$('.ga').onclick=gallery;park()};
 /* Reihen auswählen */
 const rowsView=()=>{view(bar('')+`<div class="card end"><h2>Welche Reihen möchtest du üben?</h2><div class="rows">${Array.from({length:10},(_,i)=>`<button data-r="${i+1}" aria-label="${i+1}er-Reihe">${i+1}</button>`).join('')}</div><div class="btns"><button class="pill all" style="background:var(--soft)"></button><button class="pill red" id="fertig">Fertig</button></div></div>`);
@@ -135,31 +156,48 @@ const park=()=>{const d=document.createElement('div');d.id='park';d.style.cssTex
  const list=[NAMES[nxt%4]];d.innerHTML=list.map((k,i)=>`<button class="rider ${k}" data-k="${k}" aria-label="${{rad:'Fuchs auf dem Fahrrad',auto:'Bär im Auto',pferd:'Schwein auf dem Pferd',zug:'Zug mit Tieren'}[k]} losschicken" style="left:${(i+.5)/list.length*100}%;transform:translateX(-50%)">${R[k](false)}</button>`).join('');
  document.body.append(d);$$('button',d).forEach(b=>b.onclick=()=>{b.style.visibility='hidden';launch(b.dataset.k);setTimeout(()=>b.style.visibility='',4500)});undo1=()=>d.remove()};
 
-const start=(m,only)=>{G={m,n:0,total:MODES.find(x=>x[0]==m)[3],res:[],only};last=[];({rechnen,zuordnen,finden,malen,memory,blitz})[m]()};
+const start=(m,only)=>{G={m,n:0,total:MODES.find(x=>x[0]==m)[3],res:[],only};last=[];({rechnen,zuordnen,finden,malen,memory,blitz,punkte,tricks})[m]()};
 const dots=()=>`<span class="bar" role="img" aria-label="Aufgabe ${G.n+1} von ${G.total}"><i style="width:${G.n/G.total*100}%"></i></span>`;
 const done=(q,ok)=>{G.res.push(ok);if(ok){S.stars++}save()};
 const step=f=>{G.n++;later(()=>G.n>=G.total?end():f(),1700)};
 const pad=()=>`<div class="pad">${G.m=='malen'&&matchMedia('(max-width:760px),(orientation:portrait)').matches?[1,2,3,4,5,'d',6,7,8,9,0,'k'].map(key).join(''):[1,2,3,4,5,6,7,8,9,'d',0,'k'].map(key).join('')}</div>`;
 const key=k=>`<button class="key ${k=='k'?'go1':''}" data-k="${k}" ${k=='d'?'aria-label="Löschen"':k=='k'?'aria-label="Prüfen"':''}>${k=='d'?I.del:k=='k'?I.ok:k}</button>`;
 /* Tastenfeld: check(Zahl) liefert true, wenn die Aufgabe gelöst ist */
-const typing=(check)=>{let v=G.typed||'',lock=false;const out=$('.sum u');out.textContent=v;
+const typing=(check,sel='.sum u')=>{let v=G.typed||'',lock=false;const out=$(sel);out.textContent=v;
  const hit=k=>{if(lock)return;if(k=='d')v=v.slice(0,-1);else if(k=='k'){if(!v)return;const r=check(+v);if(r)lock=true;else if(r===false)v=''}else if(v.length<3)v+=k;G.typed=v;out.textContent=v;if(k!='k')tone(520,0,.05,'sine',.05)};
  $$('.key').forEach(b=>b.onclick=()=>hit(b.dataset.k));
  document.onkeydown=e=>{if(e.metaKey||e.ctrlKey)return;const k=/^\d$/.test(e.key)?e.key:e.key=='Backspace'?'d':e.key=='Enter'?'k':0;if(k){e.preventDefault();hit(k)}}};
 const solver=(q,next,before)=>n=>{if(before&&!before())return;
  if(n==q.a*q.b){mark(q,!G.miss);done(q,!G.miss);$('.sum').classList.add('ok');cheer(`${q.a} mal ${q.b} ist ${n}`);next();return true}
  if(!G.miss)mark(q,false);G.miss=(G.miss||0)+1;giraffe();if(G.miss>1)help(q);return false};
-const help=q=>{const h=$('.hint');if(!h.innerHTML)h.innerHTML=pic(q.a,q.b);h.classList.add('on');$('.help')?.remove()};
+const help=q=>{const h=$('.hint');if(!h.innerHTML){const t=kern(q.a)?null:trick(q);h.innerHTML=(t?`<p>${t.satz}</p>`:`<p>${er(q)}: ${q.a} ${q.a==1?'Reihe':'Reihen'} mit je ${q.b}.</p>`)+field(q.a,q.b,t?.n)}h.classList.add('on');$('.help')?.remove()};
 const fresh=(max=100)=>{for(let t=0;t<80;t++){G.q=G.only||draw();if(G.q.a*G.q.b<=max)break}G.miss=0;G.typed=''};
 
-const rechnen=keep=>{if(keep!==true)fresh();const q=G.q;view(bar('',dots())+`<div class="play"><div class="card calc"><div class="sum">${txt(q)} = <u></u></div><button class="pill help">Zeig mir ein Bild dazu</button><div class="hint"></div></div>${pad()}</div>`);
- $('.help').onclick=()=>help(q);if(G.miss>1)help(q);typing(solver(q,()=>step(rechnen)))};
+const rechnen=keep=>{if(keep!==true)fresh();const q=G.q;view(bar('',dots())+`<div class="play"><div class="card calc"><div class="sum">${txt(q)} = <u></u></div><button class="pill help">Zeig mir einen Tipp</button><div class="hint"></div></div>${pad()}</div>`);
+ $('.help').onclick=()=>help(q);if(G.miss>1)help(q);typing(solver(q,()=>{if(q.a!=q.b){$('.help')?.remove();const h=$('.hint');h.classList.add('on');h.innerHTML=`<p>Tauschaufgabe: ${q.b} · ${q.a} = ${q.a*q.b}</p>`}step(rechnen)}))};
+
+/* Punktefeld: Aufgabe als Reihen und Punkte zeigen */
+const punkte=()=>{fresh();const q=G.q;let a=0,b=0,lock=false;
+ view(bar('',dots())+`<div class="play feld"><div class="card"><div class="dotf"></div></div><div class="side2"><div class="card"><div class="sum">${txt(q)}</div><p>Zeige <strong>${er(q)}</strong>.<br>Tippe oder ziehe im Punktefeld.</p></div><p class="now" aria-live="polite"></p><button class="key go1" id="chk" aria-label="Prüfen">${I.ok}</button></div></div>`);
+ const f=$('.dotf'),show=()=>{f.innerHTML=field(a,b);$('.now').textContent=a?`${a} ${a==1?'Reihe':'Reihen'} mit je ${b}`:''};show();
+ const set=e=>{if(lock)return;const r=f.firstChild.getBoundingClientRect(),s=Math.min(r.width,r.height),x=(e.clientX-r.left-(r.width-s)/2)/s*208,y=(e.clientY-r.top-(r.height-s)/2)/s*208,k=v=>Math.max(1,Math.min(10,Math.ceil((v>104?v-8:v)/20)));const A=k(y),B=k(x);if(A!=a||B!=b){a=A;b=B;show();tone(420+a*20,0,.04,'sine',.04)}};
+ f.onpointerdown=e=>{f.setPointerCapture(e.pointerId);set(e)};f.onpointermove=e=>{if(f.hasPointerCapture(e.pointerId))set(e)};
+ document.onkeydown=e=>{const d={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[e.key];if(!d||lock)return;e.preventDefault();a=Math.max(1,Math.min(10,a+d[0]));b=Math.max(1,Math.min(10,b+d[1]));show()};
+ $('#chk').onclick=()=>{if(lock||!a)return;if(a==q.a&&b==q.b){lock=true;mark(q,!G.miss);done(q,!G.miss);$('.sum').textContent=`${txt(q)} = ${a*b}`;$('.now').textContent=`${er(q)} sind ${a*b}.`;cheer(`${er(q)} sind ${a*b}`);step(punkte)}
+  else{if(!G.miss)mark(q,false);G.miss=1;giraffe()}}};
+
+/* Rechentricks: in drei Schritten von den Kernaufgaben zur schwierigen Aufgabe */
+const tricks=()=>{fresh();const q=G.q,t=trick(q),L=[[t.n,q.b],[t.m,q.b],[q.a,q.b]];
+ view(bar('',dots())+`<div class="play"><div class="card trick"><p>${t.satz}</p><div class="split"><div class="dotf">${field(q.a,q.b,t.n)}</div><div class="lines">${L.map(([a,b],i)=>`<div class="ln"><span>${i==1?t.op:''}</span>${a} · ${b} = <u></u></div>`).join('')}</div></div></div>${pad()}</div>`);
+ const go=i=>{G.typed='';$$('.ln').forEach((l,n)=>l.classList.toggle('now',n==i));
+  typing(v=>{const[a,b]=L[i];if(v!=a*b){if(!G.miss)mark(q,false);G.miss=1;giraffe();return false}
+   if(i<2){tone(700,0,.12);later(()=>go(i+1),250)}else{mark(q,!G.miss);done(q,!G.miss);cheer(`${q.a} mal ${q.b} ist ${v}`);step(tricks)}return true},`.ln:nth-child(${i+1}) u`)};go(0)};
 
 const finden=()=>{fresh(50);const q=G.q,o=[q];
  for(const[x,y]of mix([[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0],[1,1],[-1,-1]])){const p={a:q.a+x,b:q.b+y};if(o.length<4&&p.a>0&&p.b>0&&p.a<11&&p.b<11&&!(p.a==q.b&&p.b==q.a))o.push(p)}
- view(bar('Welche Aufgabe passt?',dots())+`<div class="play"><div class="card"><div class="big">${pic(q.a,q.b,rnd(6),460,320)}</div></div><div class="opts">${mix(o).map(p=>`<button class="opt" data-i="${id(p)}">${txt(p)}</button>`).join('')}</div></div>`);
+ view(bar('Welche Aufgabe passt?',dots())+`<div class="play"><div class="card"><div class="big">${rnd(2)?pic(q.a,q.b,rnd(6),460,320):field(q.a,q.b)}</div></div><div class="opts">${mix(o).map(p=>`<button class="opt" data-i="${id(p)}">${txt(p)}</button>`).join('')}</div></div>`);
  let lock=false;$$('.opt').forEach(b=>b.onclick=()=>{if(lock||b.classList.contains('no'))return;
-  if(b.dataset.i==id(q)){lock=true;b.classList.add('yes');b.textContent=`${txt(q)} = ${q.a*q.b}`;mark(q,!G.miss);done(q,!G.miss);cheer(`${q.a} mal ${q.b} ist ${q.a*q.b}`);step(finden)}
+  if(b.dataset.i==id(q)){lock=true;b.classList.add('yes');b.textContent=`${er(q)} = ${q.a*q.b}`;mark(q,!G.miss);done(q,!G.miss);cheer(`${q.a} mal ${q.b} ist ${q.a*q.b}`);step(finden)}
   else{if(!G.miss)mark(q,false);G.miss=1;b.classList.add('no');giraffe()}})};
 
 const zuordnen=()=>{const qs=many(3,q=>q.a*q.b<=50),th=mix([0,1,2,3,4,5]),bad=new Set();let left=qs.length,sel=null;
@@ -187,7 +225,7 @@ const blitz=()=>{let n=0;const T=60000,t0=performance.now();
  const turn=()=>{fresh();$('.sum').className='sum';$('.sum').innerHTML=`${txt(G.q)} = <u></u>`;$('.hint').className='hint';$('.hint').innerHTML='';
   typing(v=>{const q=G.q;if(v==q.a*q.b){mark(q,!G.miss);n++;S.stars++;save();$('#cnt').textContent=n;$('.sum').classList.add('ok');cheer('');later(turn,450);return true}
    if(!G.miss)mark(q,false);G.miss++;giraffe();if(G.miss>1)help(q);return false})};
- view(bar('Blitzrunde',`<span class="time" role="img" aria-label="Restzeit"><i></i></span><span class="pill" id="cnt">0</span>`)+`<div class="play"><div class="card calc"><div class="sum"></div><div class="hint"></div></div>${pad()}</div>`);turn();
+ view(bar('Blitzrunde',`<span class="time" role="img" aria-label="Restzeit"><i></i></span><span class="pill" id="cnt">0</span>`)+`<div class="play"><div class="card calc"><div class="sum"></div><button class="pill skip">Überspringen</button><div class="hint"></div></div>${pad()}</div>`);$('.skip').onclick=()=>{if(!$('.sum').classList.contains('ok'))turn()};turn();
  const iv=setInterval(()=>{const l=1-(performance.now()-t0)/T;if(l<=0){const rec=n>S.best;if(rec){S.best=n;save()}end(`${n} ${n==1?'Aufgabe':'Aufgaben'} in 60 Sekunden. ${rec?'Das ist dein neuer Rekord!':'Dein Rekord: '+S.best}`,n>=15?3:n>=8?2:n>0?1:0)}else $('.time i').style.width=l*100+'%'},200);undo1=()=>clearInterval(iv)};
 
 /* ---------- Malen ---------- */
@@ -197,7 +235,7 @@ const line=(c,cv,s,from)=>{const k=cv.width/1000,p=s.p;c.globalCompositeOperatio
  if(p.length<4){c.beginPath();c.arc(p[0]*k,p[1]*k,s.w*k/2,0,7);c.fill();return}
  c.beginPath();c.moveTo(p[Math.max(0,from)]*k,p[Math.max(0,from)+1]*k);for(let i=Math.max(2,from+2);i<p.length;i+=2)c.lineTo(p[i]*k,p[i+1]*k);c.stroke()};
 const malen=keep=>{if(keep!==true){fresh(30);G.st=[]}const q=G.q;let col=COL[1],w=10,cur=null,pen=false;
- view(bar('',dots())+`<div class="play draw"><div class="paint"><div class="ask"><p>Male ein Bild zu <strong>${txt(q)}</strong>: ${q.a} ${q.a==1?'Gruppe':'Gruppen'} mit je ${q.b} ${q.b==1?'Ding':'Dingen'}.</p></div><canvas id="cv" aria-label="Malfläche"></canvas>
+ view(bar('',dots())+`<div class="play draw"><div class="paint"><div class="ask"><p>Male ein Bild zu <strong>${txt(q)}</strong>, also ${er(q)}: ${q.a} ${q.a==1?'Gruppe':'Gruppen'} mit je ${q.b} ${q.b==1?'Ding':'Dingen'}.</p></div><canvas id="cv" aria-label="Malfläche"></canvas>
  <div class="tools">${COL.map((c,i)=>`<button class="c ${i==1?'on':''}" data-c="${c}" style="background:${c}" aria-label="${['Schwarz','Rot','Gelb','Grün','Blau'][i]}"></button>`).join('')}<button class="pill" data-c="">Radierer</button><button class="pill" id="un">Rückgängig</button><button class="pill" id="cl">Alles weg</button></div></div>
  <div class="side"><div class="sum">${txt(q)} = <u></u></div><div class="hint"></div>${pad()}</div></div>`);
  const cv=$('#cv');let c=paint(cv,G.st);const ro=new ResizeObserver(()=>{c=paint(cv,G.st)});ro.observe(cv);undo1=()=>ro.disconnect();
@@ -212,7 +250,7 @@ const malen=keep=>{if(keep!==true){fresh(30);G.st=[]}const q=G.q;let col=COL[1],
   ()=>{if(G.st.some(s=>s.c))return true;const p=$('.ask p');p.textContent='Male zuerst dein Bild, dann prüfen wir das Ergebnis.';say(p.textContent);speak('Male zuerst dein Bild!');return false}))};
 const gallery=()=>{view(bar('Meine Bilder')+(S.pics.length?`<div class="gal">${S.pics.map((p,i)=>`<div><canvas style="aspect-ratio:${1/p.r}"></canvas><p><span>${txt(p)} = ${p.a*p.b}</span><button data-x="${i}">Löschen</button></p></div>`).join('')}</div>`:`<div class="card end"><h2>Hier hängen bald deine Bilder</h2><p>Male ein Bild zu einer Aufgabe. Ist das Ergebnis richtig, wird es hier aufgehängt.</p><button class="pill red" id="gm">Jetzt malen</button></div>`));
  $$('.gal canvas').forEach((c,i)=>paint(c,S.pics[i].s));$$('[data-x]').forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich löschen?';return}S.pics.splice(+b.dataset.x,1);save();gallery()});if($('#gm'))$('#gm').onclick=()=>start('malen')};
-const progress=()=>{const N=[1,2,3,4,5,6,7,8,9,10];view(bar('Mein Fortschritt',`<span class="pill" aria-label="${S.stars} Sterne gesammelt">${star(1)}${S.stars}</span>`)+`<p style="text-align:center">Tippe auf ein Feld, um diese Aufgabe zu üben.</p><div class="prog"><span class="h">·</span>${N.map(b=>`<span class="h">${b}</span>`).join('')}${N.map(a=>`<span class="h">${a}</span>`+N.map(b=>{const l=S.lv[a+'x'+b]||0;return `<button class="l${l}" data-q="${a}x${b}" aria-label="${a} mal ${b}">${l?a*b:''}</button>`}).join('')).join('')}</div>
+const progress=()=>{const N=[1,2,3,4,5,6,7,8,9,10];view(bar('Mein Fortschritt',`<span class="pill" aria-label="${S.stars} Sterne gesammelt">${star(1)}${S.stars}</span>`)+`<p style="text-align:center">Tippe auf ein Feld zum Üben. Die roten Zeilen 1, 2, 5 und 10 sind Kernaufgaben. Lerne sie zuerst.</p><div class="prog"><span class="h">·</span>${N.map(b=>`<span class="h">${b}</span>`).join('')}${N.map(a=>`<span class="h${kern(a)?' k':''}">${a}</span>`+N.map(b=>{const l=S.lv[a+'x'+b]||0;return `<button class="l${l}" data-q="${a}x${b}" aria-label="${a} mal ${b}">${l?a*b:''}</button>`}).join('')).join('')}</div>
  <div class="key4"><span><s class="l0" style="background:var(--card)"></s>noch offen</span><span><s style="background:#ffc9b5"></s>1-mal gekonnt</span><span><s style="background:#ff9f7a"></s>2-mal</span><span><s style="background:#c8281c"></s>sitzt</span></div>`);
  $$('[data-q]').forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.q.split('x').map(Number);start('rechnen',{a,b:c});G.total=1;rechnen(true)})};
 const end=(t,n)=>{const m=G.m,g=G.res.filter(Boolean).length,al=G.res.length;if(n==null){n=g/al>=.9?3:g/al>=.6?2:1;t=al==1?(g?'Gleich beim ersten Mal richtig.':'Geschafft! Du hast nicht aufgegeben.'):`${g} von ${al} gleich beim ersten Mal richtig.`}G={};
