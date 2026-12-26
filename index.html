@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>1x1 Lernapp</title>
+<meta name="claude:search" content="Ein Lernspiel auf Deutsch zum Üben des kleinen Einmaleins (1x1, Malreihen, times tables) für Grundschulkinder am iPad. Kinder rechnen, ordnen Bilder zu, finden Aufgaben, malen eigene Bilder mit dem Finger und spielen Memory oder eine Blitzrunde. Bei richtigen Antworten fahren und reiten Tiere mit Auto, Fahrrad, Zug und Pferd unten vorbei, bei falschen schüttelt eine Giraffe den Kopf. Ruhige, helle Gestaltung mit weißen Karten vor sanften Hügeln.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg id="scene" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient>
+<g id="i-apfel"><path d="M0-5C-9-10-11 8-3 9Q0 7 3 9C11 8 9-10 0-5Z" fill="#e8382b"/><path d="M0-5Q0-9 3-9" stroke="#6b3a1e" stroke-width="1.6" fill="none"/><ellipse cx="-4" cy="-1" rx="1.5" ry="2.6" fill="#ff9a8c"/></g>
+<g id="i-fisch"><path d="M4 0 10-6V6Z" fill="#e56a00"/><ellipse cx="-1" rx="8" ry="5.6" fill="#ff8a1f"/><path d="M0-5.5Q3 0 0 5.5" stroke="#fff" stroke-width="2" fill="none"/><circle cx="-5" cy="-1" r="1.4" fill="#2b1b4d"/></g>
+<g id="i-ente"><path d="M-9 2Q0-1 3-3 3-9 7-8 9-7 9-4L11-3 9-2Q10 7 1 7-8 7-9 2Z" fill="#ffd23f"/><path d="M8-5 12-3 8-2Z" fill="#e8382b"/><circle cx="6.5" cy="-5" r="1" fill="#2b1b4d"/><path d="M-5 2Q0 5 3 1" stroke="#dba400" stroke-width="1.5" fill="none"/></g>
+<g id="i-karo"><path d="M-4-4Q0-7 4-4 3 4 0 10-3 4-4-4Z" fill="#ff8a1f"/><path d="M0-5-4-10M0-5V-11M0-5 4-10" stroke="#7fd66b" stroke-width="2.2" stroke-linecap="round"/><path d="M-3-1H0M3 2H1" stroke="#c95700" stroke-width="1"/></g>
+<g id="i-kaefer"><circle cy="-6" r="3.6" fill="#2b1b4d"/><circle cy="1" r="7.5" fill="#e8382b"/><path d="M0-6V8" stroke="#2b1b4d" stroke-width="1.3"/><g fill="#2b1b4d"><circle cx="-3.6" cy="-1" r="1.4"/><circle cx="3.6" cy="-1" r="1.4"/><circle cx="-3" cy="4" r="1.4"/><circle cx="3" cy="4" r="1.4"/></g></g>
+<g id="i-ball"><circle r="8" fill="#fff"/><path d="M0-8A8 8 0 0 1 7-4L0 0Z M7 4A8 8 0 0 1 0 8L0 0Z M-7 4A8 8 0 0 1-7-4L0 0Z" fill="#7a3ff2"/><circle r="8" fill="none" stroke="#2b1b4d" stroke-width="1"/></g>
+<symbol id="star" viewBox="0 0 48 48"><path d="M24 3 30.500 17 45 19 34 29 37 44 24 37 11 44 14 29 3 19 17.500 17Z" stroke-linejoin="round" stroke-width="3"/></symbol></defs>
+<rect width="1200" height="800" fill="url(#sk)"/>
+<path d="M0 640Q300 500 640 610T1200 560V800H0Z" fill="var(--h1)"/>
+<path d="M0 710Q360 630 720 700T1200 680V800H0Z" fill="var(--h2)"/>
+</svg>
+<div id="street"></div>
+<main id="app"></main>
+<div id="riders"></div>
+<div id="gir" aria-hidden="true"></div>
+<div id="say" class="sr" aria-live="assertive"></div>
+<script src="app.js"></script>
+</body>
+</html>
