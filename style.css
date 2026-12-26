@@ -35,6 +35,16 @@ h1{display:flex;align-items:center;gap:.22em}.logo{height:1.5em;width:auto;margi
 .quiet{min-height:48px;padding:0 10px;font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
 .links{display:flex;gap:10px}
 .rowbtn{align-self:flex-start;font-size:19px}.rowbtn b{color:light-dark(#c8281c,#ffb3a3);font-weight:700}
+.topline{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap}.topline .rowbtn{align-self:auto}
+.tabs{display:flex;background:var(--card);border-radius:26px;padding:4px;box-shadow:0 3px 0 var(--sh)}.tabs button{min-height:44px;padding:0 20px;border-radius:22px;font-size:19px;font-weight:600}.tabs button[aria-pressed=true]{background:var(--red);color:#fff}
+.goal{display:flex;align-items:center;gap:3px;margin-left:auto;font-weight:600}.goal svg{width:26px;height:26px}.goal svg:first-of-type{margin-left:6px}
+.plates{flex:1.6;min-height:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:14px}
+.plate{background:var(--card);border-radius:24px;box-shadow:0 3px 0 var(--sh);border:solid light-dark(#cf9f62,#a493ea);border-width:0 5px 12px;border-radius:10px 10px 34px 34px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:2px;padding:6px;overflow:hidden}.plate.over{border-color:var(--red)}
+.plate svg{width:clamp(22px,4.2vw,40px);height:clamp(22px,4.2vw,40px);pointer-events:none}
+.pile.card{flex:1;flex-direction:row;flex-wrap:wrap;align-content:center;gap:4px;padding:10px;touch-action:none}.ding{width:clamp(34px,5.4vw,50px);cursor:grab}.ding.drag{position:relative;z-index:9;pointer-events:none}.ding svg{pointer-events:none}
+.paint .sum{font-size:clamp(34px,5vw,50px)}#app>.paint{flex:1}
+.lob{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:24px}.lob>svg{height:min(52vh,430px);width:auto;flex:none;overflow:visible}.lob .card{gap:16px;padding:30px;max-width:440px}.lob p{font-size:21px}
+.wave{transform-origin:156px 152px;animation:wave .7s ease-in-out infinite alternate}@keyframes wave{from{transform:rotate(-8deg)}to{transform:rotate(16deg)}}
 .rows{display:grid;grid-template-columns:repeat(5,minmax(0,84px));gap:14px;justify-content:center;width:100%}
 .rows button{aspect-ratio:1;border-radius:50%;background:var(--soft);font-size:clamp(22px,3.4vw,34px);font-weight:600}
 .rows button[aria-pressed=true]{background:var(--red);color:#fff}
@@ -104,5 +114,5 @@ h1{display:flex;align-items:center;gap:.22em}.logo{height:1.5em;width:auto;margi
 .pics{grid-template-columns:minmax(0,1fr)}.pic{flex-direction:row}.pic>svg{height:100%}.play{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.pad{height:auto;width:100%;max-width:520px;justify-self:center}.key{min-height:64px}
 .draw .side{display:grid;grid-template-columns:auto 1fr;align-items:center}.draw .pad{grid-template-columns:repeat(6,minmax(0,1fr));grid-column:1/-1;max-width:none}.draw .key{min-height:54px}.draw .sum{padding:12px 18px}.side .hint.on{height:100px}
 .opts{grid-template-columns:1fr 1fr}.feld{grid-template-columns:minmax(0,1fr)}.side2 .card{padding:12px}#modes{max-height:none}#modes section>div{grid-template-columns:1fr 1fr}}
-@media(max-width:520px){header{gap:8px}header h2{font-size:20px}#modes{gap:12px}#modes section>div{gap:12px}.trick>p{font-size:17px}.split{gap:8px}.ln{font-size:20px;padding:6px 0}.hint p{font-size:16px}.mode{padding:12px}h1{font-size:28px}.links{gap:0}.quiet{padding:0 7px;font-size:15px}#app{padding-inline:16px}.mode b{font-size:17px;margin-top:6px}.key{min-height:54px;font-size:27px}.pic{padding:12px}.tix{gap:8px}.mem{grid-template-columns:repeat(3,1fr)}.tools .c{width:44px;height:44px}.pill{padding:0 12px}.prog{gap:2px}.play .card{padding:12px}.end{padding:22px 16px}}
-@media(prefers-reduced-motion:reduce){.go .bob,.go .puff,#gir.in .face,#gir.in .hd{animation:none}#gir.in{animation:none}}
+@media(max-width:520px){.lob{flex-direction:column}.lob>svg{height:30vh}.lob .card{padding:18px}.lob p{font-size:18px}.goal{margin-left:0}header{gap:8px}header h2{font-size:20px}#modes{gap:12px}#modes section>div{gap:12px}.trick>p{font-size:17px}.split{gap:8px}.ln{font-size:20px;padding:6px 0}.hint p{font-size:16px}.mode{padding:12px}h1{font-size:28px}.links{gap:0}.quiet{padding:0 7px;font-size:15px}#app{padding-inline:16px}.mode b{font-size:17px;margin-top:6px}.key{min-height:54px;font-size:27px}.pic{padding:12px}.tix{gap:8px}.mem{grid-template-columns:repeat(3,1fr)}.tools .c{width:44px;height:44px}.pill{padding:0 12px}.prog{gap:2px}.play .card{padding:12px}.end{padding:22px 16px}}
+@media(prefers-reduced-motion:reduce){.go .bob,.go .puff,#gir.in .face,#gir.in .hd{animation:none}#gir.in,.wave{animation:none}}
